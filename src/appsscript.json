@@ -1,6 +1,13 @@
 {
-"timeZone": "Europe/Brussels",
+  "timeZone": "Europe/Brussels",
   "dependencies": {
+    "enabledAdvancedServices": [
+      {
+        "userSymbol": "Gmail",
+        "serviceId": "gmail",
+        "version": "v1"
+      }
+    ]
   },
   "exceptionLogging": "STACKDRIVER",
   "runtimeVersion": "V8"
