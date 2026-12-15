@@ -16,7 +16,7 @@ function leesMails() {
 }
 
 // Zoekt alle mails in de inbox die nog GEEN label van de bot hebben,
-// beoordeelt ze en zet het juiste label erop.
+// laat de AI ze beoordelen en zet het juiste label erop.
 function verwerkNieuweMails() {
   const zoekterm = 'in:inbox -label:phishingbot-veilig -label:phishingbot-twijfel -label:phishingbot-phishing';
   const resultaat = Gmail.Users.Messages.list('me', { q: zoekterm, maxResults: 10 });
@@ -29,15 +29,30 @@ function verwerkNieuweMails() {
 
   for (const bericht of berichten) {
     const mail = GmailApp.getMessageById(bericht.id);
-    const sleutel = beoordeelZonderAI(mail);
 
-    zetLabel(bericht.id, ids[sleutel]);
-    Logger.log(sleutel + ' -> ' + mail.getSubject());
+    try {
+      const oordeel = beoordeelMetAI(mail.getFrom(), mail.getSubject(), mail.getPlainBody());
+      const sleutel = scoreNaarLabel(oordeel.score);
+
+      zetLabel(bericht.id, ids[sleutel]);
+      Logger.log(sleutel + ' (score ' + oordeel.score + ') -> ' + mail.getSubject() + ' | ' + oordeel.reden);
+    } catch (fout) {
+      // Lukt het niet? Dan krijgt de mail GEEN label en probeert de bot het
+      // de volgende minuut opnieuw. Zo gaat er geen mail verloren.
+      Logger.log('FOUT bij "' + mail.getSubject() + '": ' + fout.message);
+    }
   }
 }
 
-// TIJDELIJK: een simpele regel zonder AI.
-// Telt hoeveel verdachte woorden in de mail staan.
+// Zet een score (0-100) om naar een label
+function scoreNaarLabel(score) {
+  if (score >= 70) return 'PHISHING'; // 70-100: rood
+  if (score >= 30) return 'TWIJFEL';  // 30-69: oranje
+  return 'VEILIG';                    // 0-29: groen
+}
+
+// OUD (stap 3): simpele regel zonder AI. Wordt niet meer gebruikt door de bot,
+// maar we houden hem bij om later te vergelijken met de AI in het verslag.
 function beoordeelZonderAI(mail) {
   const tekst = (mail.getSubject() + ' ' + mail.getPlainBody()).toLowerCase();
   const verdachteWoorden = ['geblokkeerd', 'bevestig uw gegevens', 'wachtwoord', 'dringend', 'binnen 24 uur', 'verdachte activiteit'];
