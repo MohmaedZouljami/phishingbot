@@ -16,7 +16,7 @@ function leesMails() {
 }
 
 // Zoekt alle mails in de inbox die nog GEEN label van de bot hebben,
-// laat de AI ze beoordelen en zet het juiste label erop.
+// laat de AI ze beoordelen, zet het juiste label erop en schrijft alles in de spreadsheet.
 function verwerkNieuweMails() {
   const zoekterm = 'in:inbox -label:phishingbot-veilig -label:phishingbot-twijfel -label:phishingbot-phishing';
   const resultaat = Gmail.Users.Messages.list('me', { q: zoekterm, maxResults: 10 });
@@ -30,17 +30,42 @@ function verwerkNieuweMails() {
   for (const bericht of berichten) {
     const mail = GmailApp.getMessageById(bericht.id);
 
+    // Wanneer kwam de mail binnen bij Gmail? (nodig voor de reactietijd)
+    const info = Gmail.Users.Messages.get('me', bericht.id, { format: 'minimal' });
+    const ontvangen = new Date(Number(info.internalDate));
+
+    // Alles wat we over deze mail willen bijhouden
+    const r = {
+      id: bericht.id,
+      van: mail.getFrom(),
+      onderwerp: mail.getSubject(),
+      ontvangen: ontvangen,
+      reactietijd: '',
+      score: '',
+      label: '',
+      reden: '',
+      fout: ''
+    };
+
     try {
       const oordeel = beoordeelMetAI(mail.getFrom(), mail.getSubject(), mail.getPlainBody());
       const sleutel = scoreNaarLabel(oordeel.score);
-
       zetLabel(bericht.id, ids[sleutel]);
-      Logger.log(sleutel + ' (score ' + oordeel.score + ') -> ' + mail.getSubject() + ' | ' + oordeel.reden);
+
+      r.score = oordeel.score;
+      r.label = sleutel;
+      r.reden = oordeel.reden;
+      Logger.log(sleutel + ' (score ' + oordeel.score + ') -> ' + r.onderwerp);
     } catch (fout) {
       // Lukt het niet? Dan krijgt de mail GEEN label en probeert de bot het
-      // de volgende minuut opnieuw. Zo gaat er geen mail verloren.
-      Logger.log('FOUT bij "' + mail.getSubject() + '": ' + fout.message);
+      // de volgende minuut opnieuw. De fout schrijven we wel op.
+      r.fout = fout.message.substring(0, 300);
+      Logger.log('FOUT bij "' + r.onderwerp + '": ' + r.fout);
     }
+
+    // Reactietijd in seconden = nu - moment van ontvangst
+    r.reactietijd = Math.round((new Date() - ontvangen) / 1000);
+    logResultaat(r);
   }
 }
 
