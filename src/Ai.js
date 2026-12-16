@@ -1,6 +1,7 @@
-// Het adres van de Gemini API en het model dat we gebruiken
-const API_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
-const MODEL = 'gemini-flash-lite-latest';
+// AI-dienst: Groq (OpenAI-compatibel). Overgestapt van Gemini omdat het
+// Google-project geblokkeerd werd (403 CONSUMER_SUSPENDED).
+const API_URL = 'https://api.groq.com/openai/v1';
+const MODEL = 'openai/gpt-oss-20b';
 
 // De instructies voor de AI (de "prompt")
 const PROMPT = `Je bent een beveiligingsexpert die e-mails beoordeelt op phishing.
@@ -14,12 +15,12 @@ Let op: verdachte afzender, druk of dreiging ("binnen 24 uur", "geblokkeerd"),
 vragen naar wachtwoorden of gegevens, verdachte links, algemene aanspreking ("Beste klant") en taalfouten.
 Een gewone mail zonder verdachte vragen is veilig.
 
-Antwoord in JSON met "score" (getal) en "reden" (één korte zin in het Nederlands).`;
+Antwoord ALLEEN in JSON met "score" (getal) en "reden" (één korte zin in het Nederlands).`;
 
 // Haalt de API-sleutel uit het kluisje (Propriétés du script)
 function apiSleutel() {
-  const sleutel = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
-  if (!sleutel) throw new Error('Geen GEMINI_API_KEY gevonden in de Propriétés du script.');
+  const sleutel = PropertiesService.getScriptProperties().getProperty('GROQ_API_KEY');
+  if (!sleutel) throw new Error('Geen GROQ_API_KEY gevonden in de Propriétés du script.');
   return sleutel;
 }
 
@@ -28,29 +29,22 @@ function beoordeelMetAI(van, onderwerp, tekst) {
   const mailTekst = '<email>\nVan: ' + van + '\nOnderwerp: ' + onderwerp + '\nTekst:\n' + tekst.substring(0, 4000) + '\n</email>';
 
   const verzoek = {
-    systemInstruction: { parts: [{ text: PROMPT }] },
-    contents: [{ role: 'user', parts: [{ text: mailTekst }] }],
-    generationConfig: {
-      temperature: 0, // altijd hetzelfde antwoord voor dezelfde mail
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: 'OBJECT',
-        properties: {
-          score: { type: 'INTEGER' },
-          reden: { type: 'STRING' }
-        },
-        required: ['score', 'reden']
-      }
-    }
+    model: MODEL,
+    messages: [
+      { role: 'system', content: PROMPT },
+      { role: 'user', content: mailTekst }
+    ],
+    temperature: 0, // altijd hetzelfde antwoord voor dezelfde mail
+    response_format: { type: 'json_object' } // dwingt een JSON-antwoord af
   };
 
   // Tot 3 pogingen: bij een tijdelijke fout (429 of 5xx) even wachten en opnieuw proberen
   let antwoord;
   for (let poging = 1; poging <= 3; poging++) {
-    antwoord = UrlFetchApp.fetch(API_URL + '/' + MODEL + ':generateContent', {
+    antwoord = UrlFetchApp.fetch(API_URL + '/chat/completions', {
       method: 'post',
       contentType: 'application/json',
-      headers: { 'x-goog-api-key': apiSleutel() },
+      headers: { Authorization: 'Bearer ' + apiSleutel() },
       payload: JSON.stringify(verzoek),
       muteHttpExceptions: true
     });
@@ -68,8 +62,12 @@ function beoordeelMetAI(van, onderwerp, tekst) {
   }
 
   const data = JSON.parse(antwoord.getContentText());
-  const jsonTekst = data.candidates[0].content.parts[0].text;
-  return JSON.parse(jsonTekst);
+  const oordeel = JSON.parse(data.choices[0].message.content);
+  oordeel.score = Math.round(Number(oordeel.score));
+  if (!(oordeel.score >= 0 && oordeel.score <= 100)) {
+    throw new Error('Ongeldige score van de AI: ' + data.choices[0].message.content);
+  }
+  return oordeel;
 }
 
 // TEST: laat de AI twee verzonnen mails beoordelen
@@ -91,12 +89,11 @@ function testAI() {
 
 // TEST: toont welke modellen je sleutel kan gebruiken
 function lijstModellen() {
-  const antwoord = UrlFetchApp.fetch(API_URL, {
-    headers: { 'x-goog-api-key': apiSleutel() },
+  const antwoord = UrlFetchApp.fetch(API_URL + '/models', {
+    headers: { Authorization: 'Bearer ' + apiSleutel() },
     muteHttpExceptions: true
   });
+  Logger.log('Statuscode: ' + antwoord.getResponseCode());
   const data = JSON.parse(antwoord.getContentText());
-  for (const model of data.models || []) {
-    if (model.supportedGenerationMethods.includes('generateContent')) Logger.log(model.name);
-  }
+  for (const model of data.data || []) Logger.log(model.id);
 }
