@@ -46,7 +46,19 @@ function logResultaat(r) {
   ]);
 }
 
-// In welke testronde zitten we? (1 of 2)
+// In welke testronde zitten we? (0 = proefjes, 1 of 2 = echte testrondes)
 function huidigeTestronde() {
   return Number(PropertiesService.getScriptProperties().getProperty('TESTRONDE') || 1);
+}
+
+// EENMALIG: zet alle bestaande rijen in de Log op testronde 0 (proefjes)
+function zetLogOpRonde0() {
+  const id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
+  const tab = SpreadsheetApp.openById(id).getSheetByName('Log');
+  const aantal = tab.getLastRow() - 1; // zonder titelrij
+
+  if (aantal > 0) {
+    tab.getRange(2, 2, aantal, 1).setValue(0); // vanaf rij 2, kolom B, alle rijen
+  }
+  Logger.log(aantal + ' rijen op testronde 0 gezet.');
 }
