@@ -125,7 +125,7 @@ Als de AI een fout geeft, krijgt de mail geen label en probeert de bot het een m
 
 ## Gebruik van AI tijdens het project
 
-Tijdens dit project heb ik Claude (Anthropic) als 
+Tijdens dit project heb ik Claude als 
 hulpmiddel gebruikt. Claude gaf me de links naar de 
 nodige bronnen en documentatie, zodat ik die niet 
 zelf moest opzoeken. Bij het werken met de API 
