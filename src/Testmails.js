@@ -3,12 +3,12 @@ const PER_KEER = 4;
 // Dezelfde neutrale afzender voor alle testmails (de dataset heeft geen afzender)
 const TEST_AFZENDER = 'Afzender <afzender@example.com>';
 
-// START: zet de testmails voor de huidige testronde in de inbox (5 per minuut)
+// START: zet de testmails voor de huidige testronde in de inbox (4 per minuut)
 function startImport() {
   stopImport(); // nooit twee import-triggers tegelijk
   ScriptApp.newTrigger('importeerVolgende').timeBased().everyMinutes(1).create();
   Logger.log('Import gestart voor testronde ' + huidigeTestronde() + '.');
-  importeerVolgende(); // meteen de eerste 5
+  importeerVolgende(); // meteen de eerste 4
 }
 
 // Stopt de import-trigger
@@ -18,7 +18,7 @@ function stopImport() {
   }
 }
 
-// Zet de volgende 5 testmails in de inbox
+// Zet de volgende 4 testmails in de inbox
 function importeerVolgende() {
   const tab = testmailsTab();
   const rijen = tab.getDataRange().getValues();
@@ -94,12 +94,6 @@ function vulVerwachtIn() {
   Logger.log(ingevuld + ' rijen ingevuld in de kolom Verwacht.');
 }
 
-function testmailsTab() {
-  const ss = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID'));
-  const tab = ss.getSheetByName('Testmails');
-  if (!tab) throw new Error('Tab "Testmails" niet gevonden. Heb je ze hernoemd?');
-  return tab;
-}
 // Wist de Bericht-ID's van de huidige testronde, zodat de import opnieuw kan beginnen
 function wisBerichtIds() {
   const tab = testmailsTab();
@@ -107,4 +101,12 @@ function wisBerichtIds() {
   const aantal = tab.getLastRow() - 1;    // zonder titelrij
   if (aantal > 0) tab.getRange(2, idKolom, aantal, 1).clearContent();
   Logger.log('Bericht-ID\'s van testronde ' + huidigeTestronde() + ' gewist.');
+}
+
+// Geeft de tab "Testmails" uit de spreadsheet terug
+function testmailsTab() {
+  const ss = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID'));
+  const tab = ss.getSheetByName('Testmails');
+  if (!tab) throw new Error('Tab "Testmails" niet gevonden. Heb je ze hernoemd?');
+  return tab;
 }
