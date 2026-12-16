@@ -47,6 +47,8 @@ function verwerkNieuweMails() {
       fout: ''
     };
 
+    let limietBereikt = false;
+
     try {
       const oordeel = beoordeelMetAI(mail.getFrom(), mail.getSubject(), mail.getPlainBody());
       const sleutel = scoreNaarLabel(oordeel.score);
@@ -61,11 +63,20 @@ function verwerkNieuweMails() {
       // de volgende minuut opnieuw. De fout schrijven we wel op.
       r.fout = fout.message.substring(0, 300);
       Logger.log('FOUT bij "' + r.onderwerp + '": ' + r.fout);
+
+      // Limiet van de AI bereikt (429)? Dan heeft het geen zin om de
+      // andere mails nu te proberen: die krijgen dezelfde fout.
+      if (r.fout.indexOf('AI-fout 429') === 0) limietBereikt = true;
     }
 
     // Reactietijd in seconden = nu - moment van ontvangst
     r.reactietijd = Math.round((new Date() - ontvangen) / 1000);
     logResultaat(r);
+
+    if (limietBereikt) {
+      Logger.log('Limiet van de AI bereikt: deze ronde gestopt, volgende minuut opnieuw.');
+      break; // stop de lus
+    }
   }
 }
 

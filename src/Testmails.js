@@ -1,5 +1,5 @@
 // Hoeveel testmails per minuut in de inbox zetten
-const PER_KEER = 5;
+const PER_KEER = 4;
 // Dezelfde neutrale afzender voor alle testmails (de dataset heeft geen afzender)
 const TEST_AFZENDER = 'Afzender <afzender@example.com>';
 
@@ -99,4 +99,12 @@ function testmailsTab() {
   const tab = ss.getSheetByName('Testmails');
   if (!tab) throw new Error('Tab "Testmails" niet gevonden. Heb je ze hernoemd?');
   return tab;
+}
+// Wist de Bericht-ID's van de huidige testronde, zodat de import opnieuw kan beginnen
+function wisBerichtIds() {
+  const tab = testmailsTab();
+  const idKolom = 5 + huidigeTestronde(); // ronde 1 -> kolom F
+  const aantal = tab.getLastRow() - 1;    // zonder titelrij
+  if (aantal > 0) tab.getRange(2, idKolom, aantal, 1).clearContent();
+  Logger.log('Bericht-ID\'s van testronde ' + huidigeTestronde() + ' gewist.');
 }
