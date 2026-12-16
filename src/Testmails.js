@@ -85,7 +85,8 @@ function vulVerwachtIn() {
   const rijen = log.getDataRange().getValues();
   let ingevuld = 0;
   for (let i = 1; i < rijen.length; i++) {
-    const id = rijen[i][2]; // kolom C (3e kolom, telt vanaf 0) = Bericht-ID    if (verwachtPerId[id] && !rijen[i][KOL.VERWACHT - 1]) {
+    const id = rijen[i][2]; // kolom C (3e kolom, telt vanaf 0) = Bericht-ID
+    if (verwachtPerId[id] && !rijen[i][KOL.VERWACHT - 1]) {
       log.getRange(i + 1, KOL.VERWACHT).setValue(verwachtPerId[id]);
       ingevuld++;
     }
