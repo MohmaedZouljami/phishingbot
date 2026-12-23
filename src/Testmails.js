@@ -103,6 +103,31 @@ function wisBerichtIds() {
   Logger.log('Bericht-ID\'s van testronde ' + huidigeTestronde() + ' gewist.');
 }
 
+// Testmails die door een AI-limiet GEEN label kregen: archiveren en hun ID wissen,
+// zodat startImport ze opnieuw in de inbox zet (met een eerlijke reactietijd).
+function herstartOnverwerkte() {
+  const tab = testmailsTab();
+  const idKolom = 5 + huidigeTestronde(); // ronde 2 -> kolom G
+  const aantal = tab.getLastRow() - 1;
+  const ids = tab.getRange(2, idKolom, aantal, 1).getValues();
+  const botLabels = Object.values(labelIds()); // de ID's van Veilig, Twijfel, Phishing
+
+  let opnieuw = 0;
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i][0];
+    if (!id) continue;
+
+    const bericht = Gmail.Users.Messages.get('me', id, { format: 'minimal' });
+    const heeftLabel = (bericht.labelIds || []).some(l => botLabels.includes(l));
+    if (heeftLabel) continue; // al beoordeeld: niets doen
+
+    Gmail.Users.Messages.modify({ removeLabelIds: ['INBOX'] }, 'me', id); // archiveren
+    tab.getRange(i + 2, idKolom).clearContent(); // ID wissen
+    opnieuw++;
+  }
+  Logger.log(opnieuw + ' testmails zonder label gearchiveerd. startImport zet ze opnieuw in de inbox.');
+}
+
 // Geeft de tab "Testmails" uit de spreadsheet terug
 function testmailsTab() {
   const ss = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID'));
