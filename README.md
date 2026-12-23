@@ -90,8 +90,16 @@ Als de AI een fout geeft, krijgt de mail geen label en probeert de bot het een m
 ---
 
 ## Resultaten
+| Meetpunt | Doel | Ronde 1 (prompt 1) | Ronde 2 (prompt 2) |
+|---|---|---|---|
+| Gemiste phishing | < 5% | 22% | 16% |
+| Valse alarmen | < 5% | 12% | 6% |
+| Twijfelzone | < 10% | 7% | 6% |
+| Reactietijd (maximum) | < 300 s | 39 s | 58 s |
+| Betrouwbaarheid | 100% | 100% | 100% |
+| Volledig juist | | 76% | 83% |
 
-*Wordt ingevuld na testronde 1 en 2.*
+De bot haalt de technische doelen (reactietijd, betrouwbaarheid, twijfelzone), maar het oordeel van de AI is nog niet betrouwbaar genoeg: gemiste phishing en valse alarmen blijven boven 5%. De volledige analyse staat in het verslag.
 
 ---
 
