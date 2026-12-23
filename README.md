@@ -121,7 +121,7 @@ Als de AI een fout geeft, krijgt de mail geen label en probeert de bot het een m
 - Google. (z.d.). *Gmail API reference*. https://developers.google.com/gmail/api/reference/rest
 - Google. (z.d.). *clasp: Command Line Apps Script Projects*. GitHub. https://github.com/google/clasp
 - Groq. (z.d.). *GroqCloud documentation*. https://console.groq.com/docs
-- Chakraborty, S. (z.d.). *Phishing Email Detection* [Dataset]. Kaggle. https://www.kaggle.com/datasets/subhajournal/phishingemails
+- Cyber Cop. (2023). *Phishing Email Detection* [Dataset]. Kaggle. https://www.kaggle.com/datasets/subhajournal/phishingemails
 
 ## Gebruik van AI tijdens het project
 
